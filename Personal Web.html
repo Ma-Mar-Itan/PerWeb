@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Malek M. Itani — Quantitative Researcher · Applied Statistics</title>
+<meta name="description" content="Quantitative researcher in applied statistics. Falsification pipelines, regime-switching models, and signal-artifact separation across banking, imaging, and disclosure research.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400;1,700&display=swap">
+<style>
+:root {
+  --bg: #fdfdfb;
+  --text: #1a1a1a;
+  --text-soft: #333333;
+  --text-mute: #666666;
+  --text-faint: #999999;
+  --accent: #7a1e1e;
+  --accent-soft: rgba(122, 30, 30, 0.12);
+  --line: rgba(0, 0, 0, 0.10);
+  --line-soft: rgba(0, 0, 0, 0.06);
+  --line-faint: rgba(0, 0, 0, 0.03);
+  --ease-quiet: cubic-bezier(.22, 1, .36, 1);
+  --ease-precise: cubic-bezier(.4, 0, .2, 1);
+  --ease-emphasis: cubic-bezier(.16, 1, .3, 1);
+  --serif: 'Times New Roman', 'Tinos', Times, serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.8;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@media (pointer: fine) {
+  body, a, button { cursor: none; }
+}
+
+::selection { background: var(--accent-soft); color: var(--text); }
+
+/* ───────────────────────── TIME SERIES CANVAS ───────────────────────── */
+canvas.ts {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100vw; height: 100vh;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* ───────────────────────── CURSOR ───────────────────────── */
+#cursor-dot {
+  position: fixed;
+  top: 0; left: 0;
+  pointer-events: none;
+  z-index: 9999;
+  border-radius: 50%;
+  border-style: solid;
+  transition: width 300ms var(--ease-quiet), height 300ms var(--ease-quiet),
+              background 300ms var(--ease-quiet), border-width 300ms var(--ease-quiet),
+              border-color 300ms var(--ease-quiet);
+}
+
+@media (pointer: coarse) {
+  #cursor-dot { display: none; }
+}
+
+/* ───────────────────────── NAV ───────────────────────── */
+nav.top {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  padding: 1.25rem 2.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(253, 253, 251, 0.88);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+nav.top .brand {
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 400;
+}
+nav.top .brand .accent { font-style: italic; }
+
+nav.top ul {
+  display: flex;
+  list-style: none;
+  gap: 2.25rem;
+}
+nav.top ul a {
+  font-family: var(--serif);
+  font-size: 0.82rem;
+  color: var(--text-mute);
+  text-decoration: none;
+  transition: color 400ms var(--ease-quiet);
+  font-style: italic;
+}
+nav.top ul a:hover { color: var(--accent); }
+
+@media (max-width: 768px) {
+  nav.top { padding: 1rem 1.25rem; }
+  nav.top ul { display: none; }
+}
+
+/* ───────────────────────── LAYOUT ───────────────────────── */
+main { position: relative; z-index: 2; }
+
+section {
+  padding: 7rem 2.5rem;
+  max-width: 1100px;
+  margin: 0 auto;
+  position: relative;
+}
+@media (max-width: 768px) {
+  section { padding: 4.5rem 1.5rem; }
+}
+
+.section-divider {
+  width: 100%;
+  max-width: 1100px;
+  height: 1px;
+  background: var(--line-soft);
+  margin: 0 auto;
+}
+
+/* ───────────────────────── EYEBROW / SECTION NUMBER ───────────────────────── */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 0.85rem;
+  color: var(--accent);
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 700ms var(--ease-quiet), transform 700ms var(--ease-quiet);
+  letter-spacing: 0.01em;
+}
+.eyebrow.is-in { opacity: 1; transform: none; transition-delay: 100ms; }
+.eyebrow::after {
+  content: '';
+  display: inline-block;
+  width: 0;
+  height: 1px;
+  margin-left: 0.85rem;
+  background: currentColor;
+  transition: width 800ms var(--ease-quiet) 350ms;
+  vertical-align: middle;
+}
+.eyebrow.is-in::after { width: 2.25rem; }
+
+/* ───────────────────────── HERO ───────────────────────── */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: 6rem;
+  padding-bottom: 4rem;
+  max-width: 1100px;
+}
+
+.hero .meta-top {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 0.85rem;
+  color: var(--text-mute);
+  margin-bottom: 3.5rem;
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 1000ms var(--ease-quiet) 200ms, transform 1000ms var(--ease-quiet) 200ms;
+}
+.hero .meta-top.is-in { opacity: 1; transform: none; }
+.hero .meta-top span:last-child { color: var(--accent); }
+
+@media (max-width: 768px) {
+  .hero .meta-top { flex-direction: column; gap: 0.4rem; }
+}
+
+.hero h1 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(3rem, 8vw, 6rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  margin-bottom: 2rem;
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 1300ms var(--ease-emphasis) 400ms, transform 1300ms var(--ease-emphasis) 400ms;
+}
+.hero h1.is-in { opacity: 1; transform: none; }
+
+.hero .role {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(1.15rem, 2vw, 1.4rem);
+  color: var(--text-mute);
+  margin-bottom: 3rem;
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 1000ms var(--ease-quiet) 700ms, transform 1000ms var(--ease-quiet) 700ms;
+}
+.hero .role.is-in { opacity: 1; transform: none; }
+.hero .role .sep { margin: 0 0.6rem; color: var(--text-faint); }
+
+.hero .typewriter-wrap {
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  line-height: 1.7;
+  color: var(--text-soft);
+  max-width: 680px;
+  min-height: 5em;
+  margin-bottom: 3rem;
+}
+.hero .typewriter-wrap .caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  background: var(--accent);
+  vertical-align: text-bottom;
+  margin-left: 1px;
+  animation: blink 1s steps(1) infinite;
+}
+.hero .typewriter-wrap .caret.is-hidden { opacity: 0; }
+@keyframes blink { 50% { opacity: 0; } }
+
+.hero .cta-wrap {
+  display: flex;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 800ms var(--ease-quiet), transform 800ms var(--ease-quiet);
+}
+.hero .cta-wrap.is-shown { opacity: 1; transform: none; }
+
+.hero .cta {
+  font-family: var(--serif);
+  font-size: 0.92rem;
+  color: var(--text);
+  text-decoration: none;
+  padding: 0.85rem 1.6rem;
+  border: 1px solid var(--line);
+  background: rgba(255,255,255,0.7);
+  transition: all 500ms var(--ease-quiet);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-style: italic;
+}
+.hero .cta:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(255,255,255,0.95);
+}
+.hero .cta .arrow { transition: transform 500ms var(--ease-quiet); font-style: normal; }
+.hero .cta:hover .arrow { transform: translateX(4px); }
+
+.hero .cta.primary {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.hero .scroll-hint {
+  position: absolute;
+  bottom: 2.5rem;
+  left: 2.5rem;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 0.8rem;
+  color: var(--text-faint);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  opacity: 0;
+  transition: opacity 1000ms var(--ease-quiet) 2000ms;
+}
+.hero .scroll-hint.is-in { opacity: 1; }
+.hero .scroll-hint .line {
+  width: 36px;
+  height: 1px;
+  background: var(--text-faint);
+}
+
+@media (max-width: 768px) {
+  .hero .scroll-hint { left: 1.5rem; bottom: 1.5rem; }
+}
+
+/* ───────────────────────── SUMMARY (stats) ───────────────────────── */
+.summary {
+  padding: 4.5rem 2.5rem;
+  max-width: 1100px;
+  margin: 0 auto;
+  border-top: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line-soft);
+}
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2.5rem;
+}
+@media (max-width: 768px) {
+  .summary-grid { grid-template-columns: repeat(2, 1fr); gap: 2rem; }
+}
+
+.stat {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 900ms var(--ease-quiet), transform 900ms var(--ease-quiet);
+}
+.stat.is-in { opacity: 1; transform: none; }
+
+.stat .number {
+  font-family: var(--serif);
+  font-size: clamp(2.2rem, 3.5vw, 3rem);
+  line-height: 1;
+  color: var(--text);
+  margin-bottom: 0.5rem;
+  letter-spacing: -0.02em;
+  font-weight: 400;
+}
+.stat .number .unit {
+  font-size: 0.42em;
+  color: var(--text-faint);
+  font-style: italic;
+  margin-left: 0.2em;
+  letter-spacing: 0;
+}
+.stat .label {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 0.82rem;
+  color: var(--text-mute);
+  line-height: 1.5;
+}
+
+/* ───────────────────────── SECTION HEADER ───────────────────────── */
+.section-header {
+  margin-bottom: 4rem;
+}
+.section-header h2 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(1.9rem, 4vw, 2.8rem);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  margin-top: 1rem;
+  max-width: 20ch;
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 1000ms var(--ease-quiet) 200ms, transform 1000ms var(--ease-quiet) 200ms;
+}
+.section-header h2.is-in { opacity: 1; transform: none; }
+.section-header .subtitle {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 0.92rem;
+  color: var(--text-mute);
+  margin-top: 0.75rem;
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 900ms var(--ease-quiet) 350ms, transform 900ms var(--ease-quiet) 350ms;
+}
+.section-header .subtitle.is-in { opacity: 1; transform: none; }
+
+/* ───────────────────────── STATEMENT (sticky two-column) ───────────────────────── */
+.statement {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 5rem;
+  align-items: start;
+}
+.statement .left {
+  position: sticky;
+  top: 6rem;
+}
+.statement .left .eyebrow { margin-bottom: 1.25rem; }
+.statement .left h2 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(1.7rem, 3vw, 2.4rem);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  max-width: 16ch;
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 1000ms var(--ease-quiet), transform 1000ms var(--ease-quiet);
+}
+.statement .left h2.is-in { opacity: 1; transform: none; }
+.statement .left h2 .accent { font-style: italic; color: var(--accent); }
+
+.statement .right {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+.statement .right p {
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  line-height: 1.85;
+  color: var(--text-soft);
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 1000ms var(--ease-quiet), transform 1000ms var(--ease-quiet);
+}
+.statement .right p.is-in { opacity: 1; transform: none; }
+.statement .right p strong {
+  color: var(--text);
+  font-weight: 700;
+}
+.statement .right p em {
+  color: var(--accent);
+  font-style: italic;
+}
+
+.statement .right .pull-quote {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.3rem;
+  line-height: 1.5;
+  color: var(--text);
+  padding: 1.75rem 0;
+  border-top: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line-soft);
+  margin: 0.5rem 0;
+}
+.statement .right .pull-quote::before {
+  content: '— ';
+  color: var(--accent);
+  font-style: normal;
+}
+
+@media (max-width: 900px) {
+  .statement { grid-template-columns: 1fr; gap: 2.5rem; }
+  .statement .left { position: static; }
+}
+
+/* ───────────────────────── EXPERIENCE / PUBLICATION / EDUCATION ROWS ───────────────────────── */
+.row-list {
+  display: flex;
+  flex-direction: column;
+}
+.row {
+  display: grid;
+  grid-template-columns: 180px 1fr 1fr;
+  gap: 3.5rem;
+  padding: 3rem 0 3rem 1.75rem;
+  border-bottom: 1px solid var(--line-soft);
+  position: relative;
+  transition: background 500ms var(--ease-quiet);
+}
+.row:first-child { border-top: 1px solid var(--line-soft); }
+.row::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0;
+  width: 2px;
+  height: 0;
+  background: var(--accent);
+  transition: height 600ms var(--ease-quiet);
+}
+.row:hover::before { height: 100%; }
+.row:hover { background: rgba(122, 30, 30, 0.015); }
+
+.row .dates {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 0.85rem;
+  color: var(--text-mute);
+  line-height: 1.7;
+}
+.row .dates .present { color: var(--accent); }
+
+.row .main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.row .main h3 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 1.35rem;
+  line-height: 1.3;
+  color: var(--text);
+  transition: color 400ms var(--ease-quiet);
+  letter-spacing: -0.01em;
+}
+.row:hover .main h3 { color: var(--accent); }
+.row .main .org {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 0.9rem;
+  color: var(--text-mute);
+}
+.row .main .org .loc::before {
+  content: '·';
+  margin: 0 0.4rem;
+}
+
+.row .details ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+.row .details li {
+  font-family: var(--serif);
+  font-size: 0.95rem;
+  line-height: 1.75;
+  color: var(--text-soft);
+  padding-left: 1.1rem;
+  position: relative;
+}
+.row .details li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.65em;
+  width: 7px;
+  height: 1px;
+  background: var(--text-faint);
+  transition: background 400ms var(--ease-quiet), width 400ms var(--ease-quiet);
+}
+.row:hover .details li::before {
+  background: var(--accent);
+  width: 11px;
+}
+.row .details li strong {
+  color: var(--text);
+  font-weight: 700;
+}
+.row .details li em {
+  color: var(--accent);
+  font-style: italic;
+}
+
+/* Publication-specific row */
+.pub-row {
+  display: grid;
+  grid-template-columns: 140px 1fr 160px;
+  gap: 2.5rem;
+  padding: 2.25rem 0 2.25rem 1.75rem;
+  border-bottom: 1px solid var(--line-soft);
+  position: relative;
+  align-items: baseline;
+  text-decoration: none;
+  color: inherit;
+  transition: background 500ms var(--ease-quiet);
+}
+.pub-row:first-child { border-top: 1px solid var(--line-soft); }
+.pub-row::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0;
+  width: 2px;
+  height: 0;
+  background: var(--accent);
+  transition: height 600ms var(--ease-quiet);
+}
+.pub-row:hover::before { height: 100%; }
+.pub-row:hover { background: rgba(122, 30, 30, 0.015); }
+
+.pub-row .date {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 0.85rem;
+  color: var(--text-mute);
+}
+.pub-row .main h3 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 1.2rem;
+  line-height: 1.35;
+  color: var(--text);
+  letter-spacing: -0.005em;
+  transition: color 400ms var(--ease-quiet);
+  margin-bottom: 0.35rem;
+}
+.pub-row:hover .main h3 { color: var(--accent); }
+.pub-row .main .venue {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 0.83rem;
+  color: var(--text-mute);
+}
+
+.pub-row .status {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 0.82rem;
+  color: var(--text-mute);
+  text-align: right;
+  transition: color 400ms var(--ease-quiet);
+}
+.pub-row .status.review { color: var(--accent); }
+.pub-row:hover .status { color: var(--accent); }
+
+/* Education-specific */
+.edu-row {
+  display: grid;
+  grid-template-columns: 180px 1fr 160px;
+  gap: 3rem;
+  padding: 2.25rem 0 2.25rem 1.75rem;
+  border-bottom: 1px solid var(--line-soft);
+  position: relative;
+  transition: background 500ms var(--ease-quiet);
+}
+.edu-row:first-child { border-top: 1px solid var(--line-soft); }
+.edu-row::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0;
+  width: 2px;
+  height: 0;
+  background: var(--accent);
+  transition: height 600ms var(--ease-quiet);
+}
+.edu-row:hover::before { height: 100%; }
+
+.edu-row .dates {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 0.85rem;
+  color: var(--text-mute);
+}
+.edu-row .main h3 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 1.25rem;
+  color: var(--text);
+  margin-bottom: 0.3rem;
+  transition: color 400ms var(--ease-quiet);
+  letter-spacing: -0.01em;
+}
+.edu-row:hover .main h3 { color: var(--accent); }
+.edu-row .main .field {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 0.88rem;
+  color: var(--text-mute);
+}
+.edu-row .gpa {
+  font-family: var(--serif);
+  font-size: 0.88rem;
+  color: var(--accent);
+  text-align: right;
+  font-style: italic;
+}
+.edu-row .gpa .small {
+  display: block;
+  color: var(--text-mute);
+  font-size: 0.78rem;
+  margin-top: 0.2rem;
+}
+
+@media (max-width: 900px) {
+  .row, .pub-row, .edu-row {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+    padding-left: 1.25rem;
+  }
+  .pub-row .status, .edu-row .gpa { text-align: left; }
+}
+
+/* ───────────────────────── METHODS GRID ───────────────────────── */
+.methods-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3.5rem;
+  margin-top: 1.5rem;
+}
+@media (max-width: 900px) {
+  .methods-grid { grid-template-columns: 1fr; gap: 2.25rem; }
+}
+
+.method-group {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 900ms var(--ease-quiet), transform 900ms var(--ease-quiet);
+}
+.method-group.is-in { opacity: 1; transform: none; }
+
+.method-group .label {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 0.88rem;
+  color: var(--accent);
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--line);
+}
+.method-group ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+.method-group li {
+  font-family: var(--serif);
+  font-size: 1.08rem;
+  color: var(--text-soft);
+  line-height: 1.5;
+  transition: color 350ms var(--ease-quiet), padding-left 350ms var(--ease-quiet);
+  position: relative;
+  padding-left: 0;
+}
+.method-group li::before {
+  content: '·';
+  color: var(--text-faint);
+  margin-right: 0.5rem;
+  transition: color 350ms var(--ease-quiet);
+}
+.method-group li:hover {
+  color: var(--text);
+  padding-left: 0.4rem;
+}
+.method-group li:hover::before {
+  color: var(--accent);
+}
+
+/* ───────────────────────── CONTACT / FOOTER ───────────────────────── */
+footer.contact {
+  padding: 8rem 2.5rem 3.5rem;
+  max-width: 1100px;
+  margin: 0 auto;
+  border-top: 1px solid var(--line-soft);
+  margin-top: 3rem;
+}
+footer.contact .eyebrow { margin-bottom: 1.75rem; }
+footer.contact h2 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(2.2rem, 6vw, 4.5rem);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  margin-bottom: 3.5rem;
+  max-width: 16ch;
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 1000ms var(--ease-quiet) 200ms, transform 1000ms var(--ease-quiet) 200ms;
+}
+footer.contact h2.is-in { opacity: 1; transform: none; }
+footer.contact h2 .accent { font-style: italic; color: var(--accent); }
+
+footer.contact .email-display {
+  display: block;
+  font-family: var(--serif);
+  font-size: clamp(1.3rem, 3vw, 2rem);
+  color: var(--text);
+  text-decoration: none;
+  margin-bottom: 3.5rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 1.25rem;
+  transition: color 400ms var(--ease-quiet), border-color 400ms var(--ease-quiet);
+  letter-spacing: -0.01em;
+}
+footer.contact .email-display:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+footer.contact .email-display .arrow {
+  display: inline-block;
+  margin-left: 0.4rem;
+  font-size: 0.7em;
+  transition: transform 400ms var(--ease-quiet);
+  font-style: normal;
+}
+footer.contact .email-display:hover .arrow {
+  transform: translate(4px, -4px);
+}
+
+footer.contact .links-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2.5rem;
+  padding-top: 2.5rem;
+  border-top: 1px solid var(--line-soft);
+}
+@media (max-width: 768px) {
+  footer.contact .links-row { grid-template-columns: 1fr; gap: 1.5rem; }
+}
+
+footer.contact .link-block .label {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 0.78rem;
+  color: var(--text-faint);
+  margin-bottom: 0.6rem;
+}
+footer.contact .link-block a {
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  color: var(--text-soft);
+  text-decoration: none;
+  display: inline-block;
+  transition: color 350ms var(--ease-quiet);
+}
+footer.contact .link-block a:hover { color: var(--accent); }
+
+footer.contact .colophon {
+  margin-top: 5rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid var(--line-soft);
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 0.78rem;
+  color: var(--text-faint);
+}
+@media (max-width: 768px) {
+  footer.contact .colophon { flex-direction: column; gap: 0.5rem; }
+}
+
+/* ───────────────────────── REDUCED MOTION ───────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  canvas.ts { display: none; }
+  #cursor-dot { display: none; }
+  body, a, button { cursor: auto; }
+  .hero h1, .hero .role, .hero .meta-top, .eyebrow, .section-header h2,
+  .section-header .subtitle, .stat, .method-group, .statement .right p,
+  .statement .left h2, footer.contact h2 {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<canvas class="ts" aria-hidden="true"></canvas>
+<div id="cursor-dot" aria-hidden="true"></div>
+
+<nav class="top">
+  <a href="#top" class="brand">M. M. <span class="accent">Itani</span></a>
+  <ul>
+    <li><a href="#statement">Statement</a></li>
+    <li><a href="#experience">Work</a></li>
+    <li><a href="#publications">Papers</a></li>
+    <li><a href="#methods">Methods</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<main id="top">
+
+  <!-- ─────────────── HERO ─────────────── -->
+  <section class="hero">
+    <div class="meta-top" data-reveal>
+      <span>Beirut, Lebanon · 33.89° N, 35.50° E</span>
+      <span>Available for collaboration</span>
+    </div>
+
+    <h1 data-reveal>
+      Malek M.<br>Itani
+    </h1>
+
+    <p class="role" data-reveal>
+      Quantitative Researcher<span class="sep">·</span>Applied Statistics
+    </p>
+
+    <div class="typewriter-wrap">
+      <span id="typewriter"></span><span class="caret" id="caret"></span>
+    </div>
+
+    <div class="cta-wrap" id="cta-wrap">
+      <a href="mailto:Malek.ma.itani@gmail.com" class="cta primary" data-cursor-hover>
+        Write to me <span class="arrow">→</span>
+      </a>
+      <a href="#experience" class="cta" data-cursor-hover>
+        Read the work <span class="arrow">↓</span>
+      </a>
+    </div>
+
+    <div class="scroll-hint" id="scroll-hint">
+      <span class="line"></span>
+      <span>scroll</span>
+    </div>
+  </section>
+
+  <!-- ─────────────── SUMMARY ─────────────── -->
+  <div class="summary">
+    <div class="summary-grid">
+      <div class="stat" data-reveal>
+        <div class="number">42<span class="unit">projects</span></div>
+        <div class="label">Research workflows<br>led end-to-end</div>
+      </div>
+      <div class="stat" data-reveal>
+        <div class="number">14<span class="unit">PhDs</span></div>
+        <div class="label">Dissertations<br>statistically supported</div>
+      </div>
+      <div class="stat" data-reveal>
+        <div class="number">+123.37<span class="unit">%</span></div>
+        <div class="label">McFadden pseudo-R²<br>over pooled baseline</div>
+      </div>
+      <div class="stat" data-reveal>
+        <div class="number">04<span class="unit">papers</span></div>
+        <div class="label">Authored — 1 published,<br>2 under journal review</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─────────────── §01 STATEMENT ─────────────── -->
+  <section id="statement">
+    <div class="statement">
+      <div class="left">
+        <div class="eyebrow" data-reveal>§ 01</div>
+        <h2 data-reveal>
+          Research<br>statement
+        </h2>
+      </div>
+      <div class="right">
+        <p data-reveal>
+          My work builds <strong>falsification pipelines</strong>. These are computational workflows that do not confirm hypotheses but test whether an apparent signal survives the artifacts of its own acquisition — the scanner, the survey, the reporting convention. The same discipline applies whether the data is banking-crisis panels, radiomic imagery, or corporate disclosures.
+        </p>
+
+        <div class="pull-quote" data-reveal>
+          A signal that cannot survive a falsification pipeline is a property of the instrument, not of the world.
+        </div>
+
+        <p data-reveal>
+          At the <strong>Center for Applied Statistics (BAU)</strong>, I lead end-to-end analytical workflows across 42 research projects: <em>14 PhD dissertations</em>, <em>9 Master's theses</em>, <em>19 peer-reviewed studies</em>. The domain range is wide — clinical, economic, biological — but the methodological demands are consistent.
+        </p>
+
+        <p data-reveal>
+          On the <strong>LAU–BAU research collaboration</strong>, I implement latent-regime models for systemic banking crises and recursive-partitioning pipelines for coefficient instability in corporate financial data. A separate Python pipeline separates biological signal from acquisition artifact in high-dimensional radiomic imaging. The common thread: <em>stability under perturbation</em> is the only honest definition of signal.
+        </p>
+
+        <p data-reveal>
+          Before statistics, I trained in chemistry at the <strong>American University of Beirut</strong> and built a multiplex biosensing platform for viral DNA detection. The lesson carried over: a sensor is only as trustworthy as its control condition.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- ─────────────── §02 EXPERIENCE ─────────────── -->
+  <section id="experience">
+    <div class="section-header">
+      <div class="eyebrow" data-reveal>§ 02</div>
+      <h2 data-reveal>Experience</h2>
+      <div class="subtitle" data-reveal>Five institutions, 2016 to present.</div>
+    </div>
+
+    <div class="row-list">
+
+      <div class="row" data-cursor-hover>
+        <div class="dates">
+          Aug 2025<br>— <span class="present">Present</span>
+        </div>
+        <div class="main">
+          <h3>Statistician</h3>
+          <div class="org">
+            Center of Applied Statistics — Beirut Arab University
+            <span class="loc">Beirut, Lebanon</span>
+          </div>
+        </div>
+        <div class="details">
+          <ul>
+            <li>Led end-to-end analytical workflows across <strong>42 research projects</strong>, delivering data cleaning, exploratory analysis, statistical modeling, model validation, and actionable insights.</li>
+            <li>Supported <em>14 PhD dissertations</em>, <em>9 Master's theses</em>, and <em>19 peer-reviewed studies</em> across heterogeneous domains.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="row" data-cursor-hover>
+        <div class="dates">
+          Aug 2025<br>— <span class="present">Present</span>
+        </div>
+        <div class="main">
+          <h3>Quantitative Researcher</h3>
+          <div class="org">
+            Lebanese American University — Beirut Arab University Collaboration
+            <span class="loc">Beirut, Lebanon</span>
+          </div>
+        </div>
+        <div class="details">
+          <ul>
+            <li>Implemented a probabilistic <strong>latent-regime modeling pipeline</strong> in R for systemic banking-crisis risk across heterogeneous economic environments — improving <em>McFadden's pseudo-R²</em> by <em>123.37%</em> over a pooled baseline. First-author manuscript under journal review.</li>
+            <li>Built an R-based pipeline combining <strong>recursive partitioning, bootstrap stability analysis, and out-of-sample validation</strong> to identify regime-dependent coefficient instability and sign reversals in corporate financial data. First-author manuscript under review.</li>
+            <li>Implemented a Python-based <strong>acquisition-aware falsification pipeline</strong> to distinguish genuine biological signals from technically induced artifacts in high-dimensional imaging data. Manuscript in preparation.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="row" data-cursor-hover>
+        <div class="dates">
+          May 2025<br>— Aug 2025
+        </div>
+        <div class="main">
+          <h3>Data Scientist <span style="color: var(--text-faint); font-size: 0.75em; font-style: italic;">· consulting</span></h3>
+          <div class="org">
+            metaSOFT
+            <span class="loc">Beirut, Lebanon</span>
+          </div>
+        </div>
+        <div class="details">
+          <ul>
+            <li>Defined the firm's <strong>data science blueprint</strong> — workflows, model-development standards, and reproducible ML practices from a green-field state.</li>
+            <li>Analyzed hospital datasets to identify operational inefficiencies; integrated findings with clinical literature.</li>
+            <li>Built <strong>MedGemma-based prototypes</strong> for imaging and report generation; audited foundation models for clinical use, identifying failure modes and establishing guardrails.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="row" data-cursor-hover>
+        <div class="dates">
+          Sep 2022<br>— Jan 2024
+        </div>
+        <div class="main">
+          <h3>Statistical Lab Demonstrator</h3>
+          <div class="org">
+            University of Szeged
+            <span class="loc">Szeged, Hungary</span>
+          </div>
+        </div>
+        <div class="details">
+          <ul>
+            <li>Taught first-year medical students <strong>foundational medical statistics</strong> and statistical programming in R.</li>
+            <li>Prepared exercises to enhance exam readiness; mentored a cohort of approximately 60 students per semester.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="row" data-cursor-hover>
+        <div class="dates">
+          Jun 2016<br>— Jun 2017
+        </div>
+        <div class="main">
+          <h3>Researcher · Chemistry</h3>
+          <div class="org">
+            American University of Beirut
+            <span class="loc">Beirut, Lebanon</span>
+          </div>
+        </div>
+        <div class="details">
+          <ul>
+            <li>Developed a <strong>multiplex biosensing platform</strong> for rapid, sensitive viral DNA detection using gold-nanoparticle-coated polystyrene beads. Published in <em>Sensors and Actuators B: Chemical</em>.</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- ─────────────── §03 PUBLICATIONS ─────────────── -->
+  <section id="publications">
+    <div class="section-header">
+      <div class="eyebrow" data-reveal>§ 03</div>
+      <h2 data-reveal>Publications</h2>
+      <div class="subtitle" data-reveal>Selected work, 2017–2026.</div>
+    </div>
+
+    <div class="row-list">
+
+      <a href="#" class="pub-row" data-cursor-hover>
+        <div class="date">Jun 2026</div>
+        <div class="main">
+          <h3>Trapped by Stability: A Falsification Framework for Acquisition-Driven Radiomic Phenotypes</h3>
+          <div class="venue">Methodological paper · Python pipeline</div>
+        </div>
+        <div class="status">In preparation</div>
+      </a>
+
+      <a href="#" class="pub-row" data-cursor-hover>
+        <div class="date">May 2026</div>
+        <div class="main">
+          <h3>The Illusion of Predictability: Structural Heterogeneity and Informational Noise in Corporate Greenwashing</h3>
+          <div class="venue">First-author · Under journal review</div>
+        </div>
+        <div class="status review">Under review</div>
+      </a>
+
+      <a href="#" class="pub-row" data-cursor-hover>
+        <div class="date">Dec 2025</div>
+        <div class="main">
+          <h3>Hidden Regimes of Financial Instability: A Finite Mixture Modelling Approach to Systemic Banking Crises</h3>
+          <div class="venue">First-author · Under journal review</div>
+        </div>
+        <div class="status review">Under review</div>
+      </a>
+
+      <a href="#" class="pub-row" data-cursor-hover>
+        <div class="date">Oct 2017</div>
+        <div class="main">
+          <h3>Gold Nanoparticles-Coated Polystyrene Beads for the Multiplex Detection of Viral DNA</h3>
+          <div class="venue">Sensors and Actuators B: Chemical · Co-author</div>
+        </div>
+        <div class="status">Published</div>
+      </a>
+
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- ─────────────── §04 METHODS ─────────────── -->
+  <section id="methods">
+    <div class="section-header">
+      <div class="eyebrow" data-reveal>§ 04</div>
+      <h2 data-reveal>Methods and tools</h2>
+    </div>
+
+    <div class="methods-grid">
+
+      <div class="method-group" data-reveal>
+        <div class="label">Tools & Languages</div>
+        <ul>
+          <li>Python</li>
+          <li>R</li>
+          <li>Git</li>
+          <li>LaTeX</li>
+        </ul>
+      </div>
+
+      <div class="method-group" data-reveal>
+        <div class="label">Statistical Methods</div>
+        <ul>
+          <li>Mixture Models</li>
+          <li>Logistic Regression</li>
+          <li>Panel Data</li>
+          <li>Recursive Partitioning</li>
+          <li>Bootstrap</li>
+          <li>Time-Series Analysis</li>
+        </ul>
+      </div>
+
+      <div class="method-group" data-reveal>
+        <div class="label">Quantitative Research</div>
+        <ul>
+          <li>Regime Detection</li>
+          <li>Out-of-Sample Validation</li>
+          <li>Model Stability</li>
+          <li>Risk Modelling</li>
+          <li>Optimization</li>
+        </ul>
+      </div>
+
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- ─────────────── §05 EDUCATION ─────────────── -->
+  <section id="education">
+    <div class="section-header">
+      <div class="eyebrow" data-reveal>§ 05</div>
+      <h2 data-reveal>Education</h2>
+    </div>
+
+    <div class="row-list">
+
+      <div class="edu-row" data-cursor-hover>
+        <div class="dates">Expected Jun 2026</div>
+        <div class="main">
+          <h3>MSc · Applied Statistics</h3>
+          <div class="field">Beirut Arab University</div>
+        </div>
+        <div class="gpa">
+          4.0
+          <span class="small">CGPA</span>
+        </div>
+      </div>
+
+      <div class="edu-row" data-cursor-hover>
+        <div class="dates">Conferred</div>
+        <div class="main">
+          <h3>BSc · Chemistry</h3>
+          <div class="field">American University of Beirut</div>
+        </div>
+        <div class="gpa">
+          —
+          <span class="small">Wet-lab biosensing background</span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ─────────────── §06 CONTACT ─────────────── -->
+  <footer class="contact" id="contact">
+    <div class="eyebrow" data-reveal>§ 06</div>
+    <h2 data-reveal>
+      Open to research<br>collaboration and <span class="accent">quantitative roles.</span>
+    </h2>
+
+    <a href="mailto:Malek.ma.itani@gmail.com" class="email-display" data-cursor-hover>
+      Malek.ma.itani@gmail.com <span class="arrow">↗</span>
+    </a>
+
+    <div class="links-row">
+      <div class="link-block">
+        <div class="label">GitHub</div>
+        <a href="https://github.com/Ma-Mar-Itan" target="_blank" rel="noopener" data-cursor-hover>
+          github.com/Ma-Mar-Itan ↗
+        </a>
+      </div>
+      <div class="link-block">
+        <div class="label">LinkedIn</div>
+        <a href="https://linkedin.com/in/malek-ma-itani" target="_blank" rel="noopener" data-cursor-hover>
+          linkedin.com/in/malek-ma-itani ↗
+        </a>
+      </div>
+      <div class="link-block">
+        <div class="label">Location</div>
+        <a href="#" data-cursor-hover>
+          Beirut, Lebanon ↗
+        </a>
+      </div>
+    </div>
+
+    <div class="colophon">
+      <div>© 2026 Malek M. Itani</div>
+      <div>Set in Times New Roman</div>
+    </div>
+  </footer>
+
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isTouch = window.matchMedia('(pointer: coarse)').matches;
+
+  /* ─────────── MOVING TIME SERIES ─────────── */
+  (function timeSeries() {
+    const cvs = document.querySelector('canvas.ts');
+    if (!cvs) return;
+    const ctx = cvs.getContext('2d');
+
+    let w, h;
+    function resize() {
+      cvs.width = window.innerWidth;
+      cvs.height = window.innerHeight;
+      w = cvs.width;
+      h = cvs.height;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    // Regime-switching Ornstein-Uhlenbeck series
+    // Calm regime:    low sigma, high mean-reversion
+    // Crisis regime:  high sigma, low mean-reversion
+    const configs = [
+      { color: 'rgba(0,0,0,0.045)', width: 0.7,
+        regimes: [{ theta: 0.04, mu: 0, sigma: 0.35 }, { theta: 0.018, mu: 0, sigma: 0.85 }], shock: false },
+      { color: 'rgba(0,0,0,0.040)', width: 0.7,
+        regimes: [{ theta: 0.035, mu: 0, sigma: 0.30 }, { theta: 0.015, mu: 0, sigma: 0.75 }], shock: false },
+      { color: 'rgba(0,0,0,0.075)', width: 0.9,
+        regimes: [{ theta: 0.045, mu: 0, sigma: 0.45 }, { theta: 0.020, mu: 0, sigma: 1.05 }], shock: false },
+      { color: 'rgba(0,0,0,0.110)', width: 0.9,
+        regimes: [{ theta: 0.040, mu: 0, sigma: 0.40 }, { theta: 0.020, mu: 0, sigma: 0.95 }], shock: false },
+      { color: 'rgba(122,30,30,0.28)',  width: 1.3,
+        regimes: [{ theta: 0.050, mu: 0, sigma: 0.50 }, { theta: 0.025, mu: 0, sigma: 1.30 }], shock: true  },
+    ];
+
+    const POINTS = 380;
+    const series = configs.map(c => ({
+      color: c.color,
+      width: c.width,
+      regimes: c.regimes,
+      shock: c.shock,
+      values: [],
+      x: 0,
+      regime: 0,
+      regimeTimer: 0,
+      regimeDuration: 70 + Math.random() * 140,
+    }));
+
+    // Initialize with history so the chart is full on first paint
+    for (let s = 0; s < series.length; s++) {
+      const ser = series[s];
+      for (let i = 0; i < POINTS; i++) stepSeries(ser);
+    }
+
+    function stepSeries(ser) {
+      ser.regimeTimer++;
+      if (ser.regimeTimer > ser.regimeDuration) {
+        ser.regime = 1 - ser.regime;
+        ser.regimeTimer = 0;
+        ser.regimeDuration = 50 + Math.random() * 160;
+      }
+      const p = ser.regimes[ser.regime];
+      const noise = (Math.random() - 0.5) * 2 * p.sigma;
+      ser.x += p.theta * (p.mu - ser.x) + noise;
+
+      // Occasional crisis shock on the crimson line
+      if (ser.shock && Math.random() < 0.0025) {
+        ser.x += (Math.random() > 0.5 ? 1 : -1) * (1.5 + Math.random() * 1.5);
+      }
+
+      ser.values.push(ser.x);
+      if (ser.values.length > POINTS) ser.values.shift();
+    }
+
+    function drawGrid() {
+      ctx.strokeStyle = 'rgba(0,0,0,0.022)';
+      ctx.lineWidth = 1;
+      for (let y = 0; y < h; y += 80) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+      for (let x = 0; x < w; x += 100) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+    }
+
+    function drawSeries(ser) {
+      if (ser.values.length < 2) return;
+      ctx.strokeStyle = ser.color;
+      ctx.lineWidth = ser.width;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      const step = w / POINTS;
+      for (let i = 0; i < ser.values.length; i++) {
+        const x = i * step;
+        const y = h / 2 + ser.values[i] * h * 0.11;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    if (prefersReduced) {
+      // Draw one static frame
+      ctx.clearRect(0, 0, w, h);
+      drawGrid();
+      for (let s = 0; s < series.length; s++) drawSeries(series[s]);
+      return;
+    }
+
+    let frame = 0;
+    function animate() {
+      ctx.clearRect(0, 0, w, h);
+      drawGrid();
+
+      // Step every 3 frames (~20 updates/sec at 60fps)
+      if (frame % 3 === 0) {
+        for (let s = 0; s < series.length; s++) stepSeries(series[s]);
+      }
+
+      for (let s = 0; s < series.length; s++) drawSeries(series[s]);
+
+      frame++;
+      requestAnimationFrame(animate);
+    }
+    requestAnimationFrame(animate);
+  })();
+
+  /* ─────────── CUSTOM CURSOR ─────────── */
+  (function cursor() {
+    if (isTouch || prefersReduced) return;
+    const dot = document.getElementById('cursor-dot');
+    if (!dot) return;
+    const pos = { x: -100, y: -100 };
+    const target = { x: -100, y: -100 };
+    let hover = false;
+
+    window.addEventListener('mousemove', (e) => {
+      target.x = e.clientX;
+      target.y = e.clientY;
+    });
+
+    document.addEventListener('mouseover', (e) => {
+      if (e.target.closest('a, button, [data-cursor-hover]')) hover = true;
+    });
+    document.addEventListener('mouseout', (e) => {
+      if (e.target.closest('a, button, [data-cursor-hover]')) hover = false;
+    });
+
+    (function loop() {
+      requestAnimationFrame(loop);
+      pos.x += (target.x - pos.x) * 0.18;
+      pos.y += (target.y - pos.y) * 0.18;
+      const s = hover ? 32 : 5;
+      dot.style.transform = `translate(${pos.x - s / 2}px, ${pos.y - s / 2}px)`;
+      dot.style.width = s + 'px';
+      dot.style.height = s + 'px';
+      dot.style.background = hover ? 'transparent' : 'rgba(26,26,26,0.35)';
+      dot.style.borderWidth = (hover ? 1 : 0) + 'px';
+      dot.style.borderColor = hover ? 'rgba(122,30,30,0.5)' : 'transparent';
+    })();
+  })();
+
+  /* ─────────── REVEAL ON SCROLL ─────────── */
+  (function reveal() {
+    const items = document.querySelectorAll('[data-reveal]');
+    if (!('IntersectionObserver' in window)) {
+      items.forEach((el) => el.classList.add('is-in'));
+      return;
+    }
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          const parent = entry.target.parentElement;
+          const siblings = parent
+            ? Array.from(parent.querySelectorAll(':scope > [data-reveal]'))
+            : [];
+          const idx = siblings.indexOf(entry.target);
+          const delay = idx > 0 ? Math.min(idx * 70, 280) : 0;
+          setTimeout(() => entry.target.classList.add('is-in'), delay);
+          io.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.05 });
+
+    items.forEach((el) => io.observe(el));
+  })();
+
+  /* ─────────── TYPEWRITER ─────────── */
+  (function typewriter() {
+    const host = document.getElementById('typewriter');
+    const caret = document.getElementById('caret');
+    const ctaWrap = document.getElementById('cta-wrap');
+    const scrollHint = document.getElementById('scroll-hint');
+    if (!host || !caret || !ctaWrap) return;
+
+    const SRC = "Falsification pipelines — testing whether apparent signals survive the artifacts of their own acquisition.";
+
+    if (prefersReduced) {
+      host.textContent = SRC;
+      caret.classList.add('is-hidden');
+      ctaWrap.classList.add('is-shown');
+      if (scrollHint) scrollHint.classList.add('is-in');
+      return;
+    }
+
+    let i = 0;
+    const start = () => {
+      const tick = setInterval(() => {
+        i++;
+        host.textContent = SRC.slice(0, i);
+        if (i >= SRC.length) {
+          clearInterval(tick);
+          let n = 0, on = true;
+          const blink = setInterval(() => {
+            caret.classList.toggle('is-hidden', !(on = !on));
+            if (++n >= 6) {
+              clearInterval(blink);
+              caret.classList.add('is-hidden');
+              ctaWrap.classList.add('is-shown');
+              if (scrollHint) scrollHint.classList.add('is-in');
+            }
+          }, 400);
+        }
+      }, 40);
+    };
+
+    setTimeout(start, 1300);
+  })();
+
+  /* ─────────── SMOOTH SCROLL ─────────── */
+  (function smoothScroll() {
+    document.querySelectorAll('a[href^="#"]').forEach((a) => {
+      a.addEventListener('click', (e) => {
+        const id = a.getAttribute('href');
+        if (id.length < 2) return;
+        const target = document.querySelector(id);
+        if (!target) return;
+        e.preventDefault();
+        const top = target.getBoundingClientRect().top + window.scrollY - 30;
+        window.scrollTo({ top, behavior: prefersReduced ? 'auto' : 'smooth' });
+      });
+    });
+  })();
+
+})();
+</script>
+
+</body>
+</html>
